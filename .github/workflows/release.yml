@@ -1,10 +1,16 @@
 name: Release
 
-# Push a version tag (git tag v0.3.0 && git push origin v0.3.0) to build the card
-# and publish a GitHub release with it attached. HACS shows these as versions.
+# Builds the card and attaches it to a GitHub release. HACS shows releases as versions.
+# Either push a version tag (git tag v0.3.0 && git push origin v0.3.0),
+# or on GitHub: Releases > Draft a new release > new tag v0.3.0 > Publish.
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.ref_name }}
 
 permissions:
   contents: write
@@ -29,4 +35,5 @@ jobs:
         with:
           files: dist/mai-ha-time-picker.js
           generate_release_notes: true
+          overwrite_files: true
           prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
