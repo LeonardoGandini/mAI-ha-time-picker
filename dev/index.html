@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mAI HA Time Picker: playground</title>
+    <style>
+      :root {
+        --primary-color: #03a9f4;
+        --rgb-primary-color: 3, 169, 244;
+        --text-primary-color: #fff;
+        --primary-text-color: #212121;
+        --rgb-primary-text-color: 33, 33, 33;
+        --secondary-text-color: #727272;
+        --primary-background-color: #fafafa;
+        --card-background-color: #fff;
+        --divider-color: rgba(0, 0, 0, 0.12);
+        --state-icon-color: #44739e;
+        --error-color: #db4437;
+        --ha-card-border-radius: 12px;
+      }
+      :root.dark {
+        --primary-text-color: #e1e1e1;
+        --rgb-primary-text-color: 225, 225, 225;
+        --secondary-text-color: #9b9b9b;
+        --primary-background-color: #111111;
+        --card-background-color: #1c1c1c;
+        --divider-color: rgba(225, 225, 225, 0.12);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px;
+        background: var(--primary-background-color);
+        color: var(--primary-text-color);
+        font-family: Roboto, 'Segoe UI', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      header.page {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 24px;
+      }
+      header.page h1 {
+        font-size: 1.25rem;
+        font-weight: 500;
+        margin: 0 auto 0 0;
+      }
+      header.page label {
+        font-size: 0.85rem;
+        color: var(--secondary-text-color);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .states {
+        font: 12px ui-monospace, Menlo, monospace;
+        color: var(--secondary-text-color);
+      }
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      .demo h2 {
+        font-size: 0.8rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--secondary-text-color);
+        margin: 0 0 8px;
+      }
+      .demo pre {
+        margin: 8px 0 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(var(--rgb-primary-text-color), 0.05);
+        font: 11.5px/1.5 ui-monospace, Menlo, monospace;
+        color: var(--secondary-text-color);
+        white-space: pre-wrap;
+      }
+      .playground {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 420px));
+        gap: 24px;
+        margin-bottom: 32px;
+        align-items: start;
+      }
+      .playground textarea {
+        width: 100%;
+        min-height: 260px;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--divider-color);
+        background: var(--card-background-color);
+        color: var(--primary-text-color);
+        font: 13px/1.5 ui-monospace, Menlo, monospace;
+      }
+      .playground .error {
+        color: var(--error-color);
+        font: 12px ui-monospace, Menlo, monospace;
+        min-height: 1em;
+        margin-top: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page">
+      <h1>mAI HA Time Picker</h1>
+      <span class="states" id="states"></span>
+      <label><input type="checkbox" id="dark" /> Dark theme</label>
+    </header>
+
+    <section class="playground">
+      <div>
+        <textarea id="yaml" spellcheck="false"></textarea>
+        <div class="error" id="yaml-error"></div>
+      </div>
+      <div id="playground-card"></div>
+    </section>
+
+    <section class="gallery" id="gallery"></section>
+
+    <script type="module">
+      // ---------- Minimal stand-ins for Home Assistant elements ----------
+      const MDI = {
+        'mdi:clock-outline':
+          'M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z',
+        'mdi:alarm':
+          'M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22A9,9 0 0,0 21,13A9,9 0 0,0 12,4M12.5,8H11V14L15.75,16.85L16.5,15.62L12.5,13.25V8M7.88,3.39L6.6,1.86L2,5.71L3.29,7.24L7.88,3.39M22,5.72L17.4,1.86L16.11,3.39L20.71,7.25L22,5.72Z',
+      };
+      customElements.define(
+        'ha-card',
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: 'open' }).innerHTML = `<style>:host{display:block;background:var(--ha-card-background,var(--card-background-color));border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--divider-color);color:var(--primary-text-color)}</style><slot></slot>`;
+          }
+        },
+      );
+      customElements.define(
+        'ha-icon',
+        class extends HTMLElement {
+          set icon(name) {
+            const path = MDI[name] ?? MDI['mdi:clock-outline'];
+            this.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor;display:block"><path d="${path}"/></svg>`;
+          }
+        },
+      );
+
+      await import('../dist/mai-ha-time-picker.js');
+
+      // ---------- Fake hass ----------
+      const states = {
+        'input_datetime.wake_up': { entity_id: 'input_datetime.wake_up', state: '06:45:00', attributes: { friendly_name: 'Wake up', has_time: true, has_date: false, icon: 'mdi:alarm' } },
+        'input_datetime.lights_off': { entity_id: 'input_datetime.lights_off', state: '22:30:00', attributes: { friendly_name: 'Lights off', has_time: true, has_date: false } },
+        'input_datetime.sprinkler': { entity_id: 'input_datetime.sprinkler', state: '2026-12-18 05:30:15', attributes: { friendly_name: 'Sprinkler start', has_time: true, has_date: true } },
+        'time.coffee_machine': { entity_id: 'time.coffee_machine', state: '07:05:00', attributes: { friendly_name: 'Coffee machine' } },
+        'time.offline_device': { entity_id: 'time.offline_device', state: 'unavailable', attributes: { friendly_name: 'Offline device' } },
+      };
+      const cards = new Set();
+      const log = [];
+      const makeHass = () => ({
+        states: { ...states },
+        config: { version: '2026.12.0' },
+        callService(domain, service, data) {
+          log.push(`${domain}.${service} ${data.entity_id} ${data.time}`);
+          window.__serviceCalls = log;
+          return new Promise((resolve) =>
+            setTimeout(() => {
+              const e = states[data.entity_id];
+              const datePart = e.state.includes(' ') ? e.state.split(' ')[0] + ' ' : '';
+              states[data.entity_id] = { ...e, state: datePart + data.time };
+              publish();
+              resolve();
+            }, 120),
+          );
+        },
+      });
+      const publish = () => {
+        const hass = makeHass();
+        cards.forEach((card) => (card.hass = hass));
+        document.getElementById('states').textContent = Object.values(states)
+          .slice(0, 4)
+          .map((e) => `${e.entity_id.split('.')[1]}: ${e.state.slice(-8)}`)
+          .join('  ·  ');
+      };
+
+      const createCard = (config) => {
+        const card = document.createElement('mai-ha-time-picker');
+        card.setConfig(config);
+        cards.add(card);
+        return card;
+      };
+
+      // ---------- Gallery ----------
+      const demos = [
+        ['Default', { entity: 'input_datetime.wake_up' }],
+        [
+          'Scroll wheel, AM/PM, header bar',
+          {
+            entity: 'input_datetime.wake_up',
+            hour_mode: 12,
+            controls: 'wheel',
+            labels: 'below',
+            header: { style: 'bar', align: 'center' },
+          },
+        ],
+        [
+          'Column, +/- buttons, labels at start',
+          {
+            entity: 'input_datetime.sprinkler',
+            show_seconds: true,
+            layout: { arrangement: 'column', align: 'stretch' },
+            controls: 'buttons',
+            labels: 'start',
+          },
+        ],
+        [
+          'Grid, 2 columns, labels above',
+          {
+            entity: 'input_datetime.lights_off',
+            hour_mode: 12,
+            show_seconds: true,
+            layout: { arrangement: 'grid', columns: 2 },
+            controls: { style: 'buttons', direction: 'horizontal' },
+            labels: 'above',
+            header: { align: 'center' },
+          },
+        ],
+        [
+          'Header at the side, icon on top',
+          {
+            entity: 'time.coffee_machine',
+            name: 'Coffee',
+            layout: { align: 'end' },
+            controls: { style: 'arrows', direction: 'horizontal' },
+            header: { position: 'start', icon: 'top' },
+          },
+        ],
+        [
+          'Mixed controls per field',
+          {
+            entity: 'input_datetime.lights_off',
+            controls: { style: 'buttons', hour: 'wheel' },
+            labels: 'above',
+            header: { position: 'bottom', align: 'center' },
+          },
+        ],
+        [
+          'Horizontal wheels in a column',
+          {
+            entity: 'input_datetime.sprinkler',
+            layout: { arrangement: 'column', align: 'stretch' },
+            controls: 'wheel',
+            labels: 'start',
+            header: { style: 'bar', icon: 'end' },
+          },
+        ],
+        [
+          'Compact inline row',
+          {
+            entity: 'time.coffee_machine',
+            layout: { compact: true, align: 'end' },
+            controls: 'input',
+            header: { position: 'start' },
+          },
+        ],
+        [
+          'Single AM/PM toggle, side bar',
+          {
+            entity: 'input_datetime.wake_up',
+            hour_mode: 12,
+            layout: { period: 'toggle', separator: 'none' },
+            controls: { style: 'buttons' },
+            header: { position: 'end', style: 'bar', icon: 'top', align: 'center' },
+          },
+        ],
+        ['Unavailable entity', { entity: 'time.offline_device', controls: 'wheel' }],
+      ];
+
+      const toYaml = (obj, indent = 0) =>
+        Object.entries(obj)
+          .map(([k, v]) =>
+            typeof v === 'object' ? `${' '.repeat(indent)}${k}:\n${toYaml(v, indent + 2)}` : `${' '.repeat(indent)}${k}: ${v}`,
+          )
+          .join('\n');
+
+      const gallery = document.getElementById('gallery');
+      demos.forEach(([title, config], i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'demo';
+        wrap.dataset.demo = i;
+        wrap.innerHTML = `<h2>${title}</h2>`;
+        wrap.append(createCard({ type: 'custom:mai-ha-time-picker', ...config }));
+        const pre = document.createElement('pre');
+        pre.textContent = `type: custom:mai-ha-time-picker\n${toYaml(config)}`;
+        wrap.append(pre);
+        gallery.append(wrap);
+      });
+
+      // ---------- Playground (YAML in, card out) ----------
+      let yamlLib = null;
+      try {
+        yamlLib = await import('../node_modules/js-yaml/dist/js-yaml.mjs');
+      } catch {
+        // Offline: the textarea accepts JSON instead.
+      }
+      const textarea = document.getElementById('yaml');
+      const errorBox = document.getElementById('yaml-error');
+      const slot = document.getElementById('playground-card');
+      textarea.value = `type: custom:mai-ha-time-picker
+entity: input_datetime.wake_up
+hour_mode: 12
+layout:
+  arrangement: row
+  align: center
+controls:
+  style: wheel
+labels:
+  position: below
+header:
+  position: top
+  style: plain`;
+      let playCard;
+      const renderPlayground = () => {
+        try {
+          const config = yamlLib ? yamlLib.load(textarea.value) : JSON.parse(textarea.value);
+          if (playCard) cards.delete(playCard);
+          playCard = createCard(config);
+          slot.replaceChildren(playCard);
+          playCard.hass = makeHass();
+          errorBox.textContent = '';
+        } catch (err) {
+          errorBox.textContent = err.message;
+        }
+      };
+      textarea.addEventListener('input', renderPlayground);
+      renderPlayground();
+
+      document.getElementById('dark').addEventListener('change', (e) => document.documentElement.classList.toggle('dark', e.target.checked));
+      if (new URLSearchParams(location.search).has('dark')) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('dark').checked = true;
+      }
+
+      publish();
+      window.__ready = true;
+    </script>
+  </body>
+</html>
