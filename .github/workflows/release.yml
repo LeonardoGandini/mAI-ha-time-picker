@@ -36,4 +36,3 @@ jobs:
           files: dist/mai-ha-time-picker.js
           generate_release_notes: true
           overwrite_files: true
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
