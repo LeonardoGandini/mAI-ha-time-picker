@@ -1,5 +1,10 @@
 # mAI HA Time Picker
 
+> [!WARNING]
+> **Testing project, built with AI.** This card is an experiment, written almost entirely by AI. Expect rough edges and breaking changes between versions, and don't rely on it for anything important yet.
+>
+> Built with Claudio :)
+
 A Home Assistant dashboard card for setting `input_datetime` and `time` entities, built around flexible layout.
 
 - **Arrangement:** fields in a row, a column, or a grid.
@@ -7,6 +12,7 @@ A Home Assistant dashboard card for setting `input_datetime` and `time` entities
 - **Header:** name and icon on top, bottom, start or end, as plain text or a colored bar. Icon before, after or above the name.
 - **Field labels:** hidden, above, below, at the start or at the end of each field.
 - **AM/PM:** stacked, inline, or a single toggle.
+- **Colors:** pick from Home Assistant's palette, use the full color picker, or type a hex value. Text stays readable on any background.
 - Hold a button to repeat, scroll or drag wheels, type values, use the keyboard.
 - Visual editor included.
 
@@ -90,6 +96,8 @@ header:
 | `link_values`  | boolean            | `false`         | Carry over: 11:55 + 5 min gives 12:00 instead of 11:00                      |
 | `delay`        | number (ms)        | `0`             | Wait before sending a change to Home Assistant                              |
 | `steps`        | object             |                 | `hour` (1), `minute` (5), `second` (5): how much one step moves             |
+| `color`        | color              | theme primary   | Main color. See [Colors](#colors)                                           |
+| `colors`       | object             |                 | Colors for individual parts. See [Colors](#colors)                          |
 | `layout`       | object             |                 | See below                                                                   |
 | `controls`     | object / string    |                 | See below                                                                   |
 | `labels`       | object / string    |                 | See below                                                                   |
@@ -137,6 +145,38 @@ Arrows and buttons: hold to repeat. Values can also be typed, and arrow keys wor
 | `icon`      | `start`, `end`, `top`, `hidden`              | `start` |
 | `show_name` | boolean                                      | `true`  |
 
+### Colors
+
+In the visual editor, **Color** has Home Assistant's palette, a full color picker (click the swatch) and a field where you can type a hex value. **More colors** holds the rest.
+
+A color can be:
+
+- a Home Assistant color name: `primary`, `accent`, `red`, `pink`, `purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`, `green`, `light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `grey`, `blue-grey`, `black`, `white`. These follow your theme.
+- hex: `'#ff9800'` or `ff9800` (quote it in YAML when it starts with `#`)
+- `[r, g, b]`, or any CSS color like `rgb(255 152 0)` or `tomato`
+
+| Option              | What it colors                                                                 |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `color`             | Value highlights, wheel band, active AM/PM, focus rings, header bar            |
+| `colors.text`       | The digits                                                                     |
+| `colors.controls`   | Arrows, +/- buttons and the neighbor values in a wheel                         |
+| `colors.header`     | Header bar background (`style: bar`), or the name (`style: plain`)            |
+| `colors.icon`       | Header icon                                                                    |
+| `colors.background` | Card background. Text colors flip to light or dark to stay readable            |
+
+Text on the main color and on the header bar switches between white and dark automatically.
+
+```yaml
+type: custom:mai-ha-time-picker
+entity: input_datetime.wake_up
+color: '#ffb300'
+colors:
+  background: '#15171c'
+  text: white
+  controls: '#7d8596'
+  icon: amber
+```
+
 ## Styling
 
 Set these in a theme, with [card-mod](https://github.com/thomasloven/lovelace-card-mod), or on any parent element.
@@ -146,7 +186,7 @@ Set these in a theme, with [card-mod](https://github.com/thomasloven/lovelace-ca
 | `--mtp-font-size`          | `1.6rem` (value digits)                   |
 | `--mtp-gap`                | `8px` (between fields)                    |
 | `--mtp-card-padding`       | `16px` (`8px` when compact)               |
-| `--mtp-value-background`   | primary color at 12%                      |
+| `--mtp-value-background`   | main color at 14%                         |
 | `--mtp-value-color`        | `--primary-text-color`                    |
 | `--mtp-value-radius`       | `10px`                                    |
 | `--mtp-value-padding`      | `0.2em 0.35em`                            |
@@ -158,7 +198,7 @@ Set these in a theme, with [card-mod](https://github.com/thomasloven/lovelace-ca
 | `--mtp-label-color`        | `--secondary-text-color`                  |
 | `--mtp-label-size`         | `0.75rem`                                 |
 | `--mtp-label-width`        | `5em` (labels beside fields in a column)  |
-| `--mtp-header-background`  | `--primary-color` (bar style)             |
+| `--mtp-header-background`  | main color (bar style)                    |
 | `--mtp-header-color`       | `--text-primary-color` (bar style)        |
 | `--mtp-header-text-color`  | `--primary-text-color` (plain style)      |
 | `--mtp-header-font-size`   | `1rem`                                    |

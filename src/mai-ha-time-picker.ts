@@ -2,6 +2,7 @@ import { html, LitElement, nothing, PropertyValues, TemplateResult } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
 import { live } from 'lit/directives/live.js';
 import { ActionConfig, CardConfig, ControlStyle, ResolvedConfig, resolveConfig, Unit, UNITS } from './config';
+import { contrastText } from './colors';
 import { icon, ICONS } from './icons';
 import { cardStyles } from './styles';
 import {
@@ -149,7 +150,41 @@ export class MaiHaTimePicker extends LitElement {
     return this._pending ?? this.entityTime;
   }
 
+  /** Color options become --mtp-* variables on the card, so they win over theme values. */
+  private applyColors(): void {
+    const { raw, css } = this._config!.colors;
+    const headerRaw = raw.header ?? raw.accent;
+    const vars: Record<string, string | undefined> = {
+      '--mtp-accent-color': css.accent,
+      '--mtp-on-accent-color': raw.accent !== undefined ? contrastText(raw.accent) : undefined,
+      '--mtp-value-color': css.text,
+      '--mtp-header-background': css.header,
+      '--mtp-header-text-color': css.header,
+      '--mtp-header-color': headerRaw !== undefined ? contrastText(headerRaw) : undefined,
+      '--mtp-icon-color': css.icon,
+      '--mtp-control-color': css.controls,
+      '--ha-card-background': css.background,
+      ...this.backgroundTextVars(raw.background),
+    };
+    for (const [name, value] of Object.entries(vars)) {
+      if (value) this.style.setProperty(name, value);
+      else this.style.removeProperty(name);
+    }
+  }
+
+  /** With a custom background, flip the theme's text colors so everything stays readable. */
+  private backgroundTextVars(background: unknown): Record<string, string | undefined> {
+    const onBg = background !== undefined ? contrastText(background) : undefined;
+    const light = onBg === '#ffffff';
+    return {
+      '--primary-text-color': onBg ? (light ? '#f1f1f1' : '#1c1c1c') : undefined,
+      '--secondary-text-color': onBg ? (light ? 'rgba(255, 255, 255, 0.62)' : 'rgba(0, 0, 0, 0.6)') : undefined,
+      '--rgb-primary-text-color': onBg ? (light ? '255, 255, 255' : '0, 0, 0') : undefined,
+    };
+  }
+
   protected willUpdate(changed: PropertyValues): void {
+    if (changed.has('_config') && this._config) this.applyColors();
     // Drop the local value once Home Assistant reports it back.
     if (changed.has('hass') && this._pending && this.isSettled() && sameTime(this.entityTime ?? undefined, this._pending)) {
       this.clearPending();

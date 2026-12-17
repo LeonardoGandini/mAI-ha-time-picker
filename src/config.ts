@@ -1,3 +1,5 @@
+import { ColorKey, COLOR_KEYS, ColorValue, toCssColor } from './colors';
+
 /**
  * Card configuration: the YAML shape users write, the fully resolved shape the
  * card renders from, and the function that turns one into the other.
@@ -72,10 +74,15 @@ export interface LayoutConfig {
   compact?: boolean;
 }
 
+export type ColorsConfig = Partial<Record<ColorKey, ColorValue>>;
+
 /** What users write in YAML. Group options also accept a string shorthand. */
 export interface CardConfig {
   type: string;
   entity: string;
+  /** Main color. Same as colors.accent. */
+  color?: ColorValue;
+  colors?: ColorsConfig | string;
   name?: EntityName;
   icon?: string;
   hour_mode?: HourMode | '12' | '24';
@@ -107,6 +114,8 @@ export interface ResolvedConfig {
   header: Required<HeaderConfig>;
   tapAction: ActionConfig;
   holdAction: ActionConfig;
+  /** Raw color options (for contrast checks) and their CSS values. */
+  colors: { raw: Partial<Record<ColorKey, ColorValue>>; css: Partial<Record<ColorKey, string>> };
 }
 
 export const DEFAULTS = {
@@ -181,6 +190,23 @@ export function resolveConfig(raw: CardConfig): ResolvedConfig {
   const header = isObject(config.header) ? (config.header as HeaderConfig) : {};
   const steps: Partial<Record<Unit, number>> = isObject(config.steps) ? config.steps : {};
 
+  const colorsRaw: Partial<Record<ColorKey, ColorValue>> = {};
+  const colorsCss: Partial<Record<ColorKey, string>> = {};
+  const colorGroup: ColorsConfig = typeof config.colors === 'string' ? { accent: config.colors } : isObject(config.colors) ? config.colors : {};
+  for (const key of COLOR_KEYS) {
+    const raw = key === 'accent' ? (config.color ?? colorGroup.accent) : colorGroup[key];
+    let css: string | undefined;
+    try {
+      css = toCssColor(raw);
+    } catch {
+      throw new Error(`Invalid ${key === 'accent' ? 'color' : `colors.${key}`}: use a name like orange, a hex like #ff9800, or [r, g, b]`);
+    }
+    if (css && raw !== undefined) {
+      colorsRaw[key] = raw;
+      colorsCss[key] = css;
+    }
+  }
+
   const arrangement = pick(layout.arrangement, ARRANGEMENTS, DEFAULTS.layout.arrangement, 'layout.arrangement');
 
   const hourMode = Number(config.hour_mode ?? DEFAULTS.hourMode);
@@ -240,5 +266,6 @@ export function resolveConfig(raw: CardConfig): ResolvedConfig {
     },
     tapAction: config.tap_action ?? { action: 'more-info' },
     holdAction: config.hold_action ?? { action: 'none' },
+    colors: { raw: colorsRaw, css: colorsCss },
   };
 }

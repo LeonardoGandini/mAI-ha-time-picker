@@ -9,7 +9,7 @@ export const cardStyles = css`
     --_gap: var(--mtp-gap, 8px);
     --_pad: var(--mtp-card-padding, 16px);
     --_font: var(--mtp-font-size, 1.6rem);
-    --_value-bg: var(--mtp-value-background, rgba(var(--rgb-primary-color, 3, 169, 244), 0.12));
+    --_value-bg: var(--mtp-value-background, color-mix(in srgb, var(--_accent) 14%, transparent));
     --_value-color: var(--mtp-value-color, var(--primary-text-color, #212121));
     --_value-radius: var(--mtp-value-radius, 10px);
     --_value-pad: var(--mtp-value-padding, 0.2em 0.35em);
@@ -20,8 +20,8 @@ export const cardStyles = css`
     --_on-accent: var(--mtp-on-accent-color, var(--text-primary-color, #fff));
     --_label-color: var(--mtp-label-color, var(--secondary-text-color, #727272));
     --_label-size: var(--mtp-label-size, 0.75rem);
-    --_header-bg: var(--mtp-header-background, var(--primary-color, #03a9f4));
-    --_header-color: var(--mtp-header-color, var(--text-primary-color, #fff));
+    --_header-bg: var(--mtp-header-background, var(--_accent));
+    --_header-color: var(--mtp-header-color, var(--_on-accent));
     --_radius: var(--ha-card-border-radius, 12px);
     --_wheel-item: var(--mtp-wheel-item-size, 1.5em);
     --_wheel-item-w: var(--mtp-wheel-item-width, calc(2ch + 0.7em));
@@ -389,7 +389,7 @@ export const cardStyles = css`
     color: var(--_accent);
   }
   .step:active {
-    background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.2);
+    background: color-mix(in srgb, var(--_accent) 22%, transparent);
   }
   .step:focus-visible {
     outline: 2px solid var(--_accent);

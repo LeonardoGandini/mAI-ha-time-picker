@@ -101,6 +101,17 @@
         color: var(--primary-text-color);
         font: 13px/1.5 ui-monospace, Menlo, monospace;
       }
+      .editor-box {
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px dashed var(--divider-color);
+      }
+      .ha-form-stub {
+        font-size: 12px;
+        color: var(--secondary-text-color);
+        padding: 4px 0;
+      }
       .playground .error {
         color: var(--error-color);
         font: 12px ui-monospace, Menlo, monospace;
@@ -121,7 +132,10 @@
         <textarea id="yaml" spellcheck="false"></textarea>
         <div class="error" id="yaml-error"></div>
       </div>
-      <div id="playground-card"></div>
+      <div>
+        <div id="playground-card"></div>
+        <div class="editor-box" id="playground-editor"></div>
+      </div>
     </section>
 
     <section class="gallery" id="gallery"></section>
@@ -149,6 +163,16 @@
           set icon(name) {
             const path = MDI[name] ?? MDI['mdi:clock-outline'];
             this.innerHTML = `<svg viewBox="0 0 24 24" style="width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);fill:currentColor;display:block"><path d="${path}"/></svg>`;
+          }
+        },
+      );
+
+      // The visual editor uses ha-form for most options; only its color section is real here.
+      customElements.define(
+        'ha-form',
+        class extends HTMLElement {
+          connectedCallback() {
+            this.innerHTML = '<div class="ha-form-stub">ha-form (Home Assistant draws the other options here)</div>';
           }
         },
       );
@@ -281,6 +305,27 @@
             header: { position: 'end', style: 'bar', icon: 'top', align: 'center' },
           },
         ],
+        [
+          'HA palette color',
+          {
+            entity: 'input_datetime.lights_off',
+            color: 'teal',
+            controls: 'buttons',
+            header: { style: 'bar' },
+          },
+        ],
+        [
+          'Hex colors, dark card',
+          {
+            entity: 'input_datetime.wake_up',
+            hour_mode: 12,
+            color: '#ffb300',
+            colors: { background: '#15171c', text: '#ffffff', controls: '#7d8596', header: '#ffb300', icon: '#ffb300' },
+            controls: 'wheel',
+            labels: 'below',
+            header: { align: 'center' },
+          },
+        ],
         ['Unavailable entity', { entity: 'time.offline_device', controls: 'wheel' }],
       ];
 
@@ -328,19 +373,28 @@ header:
   position: top
   style: plain`;
       let playCard;
-      const renderPlayground = () => {
+      const editor = document.createElement('mai-ha-time-picker-editor');
+      editor.hass = makeHass();
+      document.getElementById('playground-editor').append(editor);
+      const renderPlayground = (config, fromEditor = false) => {
         try {
-          const config = yamlLib ? yamlLib.load(textarea.value) : JSON.parse(textarea.value);
+          config = config ?? (yamlLib ? yamlLib.load(textarea.value) : JSON.parse(textarea.value));
           if (playCard) cards.delete(playCard);
           playCard = createCard(config);
           slot.replaceChildren(playCard);
           playCard.hass = makeHass();
+          if (!fromEditor) editor.setConfig(config);
           errorBox.textContent = '';
         } catch (err) {
           errorBox.textContent = err.message;
         }
       };
-      textarea.addEventListener('input', renderPlayground);
+      textarea.addEventListener('input', () => renderPlayground());
+      editor.addEventListener('config-changed', (ev) => {
+        const config = ev.detail.config;
+        textarea.value = yamlLib ? yamlLib.dump(config) : JSON.stringify(config, null, 2);
+        renderPlayground(config, true);
+      });
       renderPlayground();
 
       document.getElementById('dark').addEventListener('change', (e) => document.documentElement.classList.toggle('dark', e.target.checked));
