@@ -264,8 +264,8 @@ npm run build  # typecheck, test, minified build to dist/
 ### Releasing
 
 1. Bump `version` in `package.json` and `src/version.ts`.
-2. `npm run build` and commit `dist/`.
-3. Publish a GitHub release (tag `v0.1.0` and so on). The release workflow attaches the built file for HACS.
+2. `npm run build` and commit, including `dist/`.
+3. Tag and push: `git tag v0.3.0 && git push origin main v0.3.0`. The release workflow builds the card and publishes a GitHub release, which HACS shows as the new version.
 
 ## License
 

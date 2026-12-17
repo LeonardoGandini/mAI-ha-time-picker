@@ -1,14 +1,16 @@
 name: Release
 
+# Push a version tag (git tag v0.3.0 && git push origin v0.3.0) to build the card
+# and publish a GitHub release with it attached. HACS shows these as versions.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,8 +19,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Check the tag matches package.json
+        run: |
+          VERSION="v$(node -p "require('./package.json').version")"
+          [ "$VERSION" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json $VERSION"; exit 1; }
       - run: npm run build
-      - name: Attach card to the release
+      - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/mai-ha-time-picker.js
+          generate_release_notes: true
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
