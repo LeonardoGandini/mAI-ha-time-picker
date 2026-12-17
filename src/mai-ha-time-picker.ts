@@ -42,6 +42,9 @@ const MOVING_DELAY = 500;
 /** How long to keep showing the local value if Home Assistant never confirms it. */
 const PENDING_TIMEOUT = 4000;
 const HOLD_TIME = 500;
+/** Smallest and largest fit scale. Below the minimum the card clips rather than overlapping others. */
+const MIN_SCALE = 0.45;
+const MAX_FILL_SCALE = 3;
 
 interface Drag {
   unit: Unit;
@@ -85,6 +88,12 @@ export class MaiHaTimePicker extends LitElement {
   private held = false;
   private wheelAcc = 0;
   private drag?: Drag;
+  private scale = 1;
+  private resizeObserver?: ResizeObserver;
+  private observed: Element[] = [];
+  private fitFrame?: number;
+  /** Height the fields were last squeezed into, so a fixed-height card doesn't bounce between sizes. */
+  private heightLimit?: number;
 
   constructor() {
     super();
@@ -95,6 +104,7 @@ export class MaiHaTimePicker extends LitElement {
 
   setConfig(config: CardConfig): void {
     this._config = resolveConfig(config);
+    this.heightLimit = undefined;
   }
 
   getCardSize(): number {
@@ -105,8 +115,22 @@ export class MaiHaTimePicker extends LitElement {
     return header + 2;
   }
 
+  /**
+   * Sections view sizing. Height follows the content ("auto") unless you set rows in the
+   * layout tab; then the fields scale down to fit. Narrow cards scale down the same way.
+   */
   getGridOptions(): Record<string, unknown> {
-    return { columns: 6, rows: 'auto', min_columns: 3 };
+    const c = this._config;
+    const small =
+      !!c &&
+      c.layout.arrangement === 'row' &&
+      !c.showSeconds &&
+      c.hourMode === 24 &&
+      c.header.position !== 'start' &&
+      c.header.position !== 'end' &&
+      c.labels.position !== 'start' &&
+      c.labels.position !== 'end';
+    return { columns: small ? 6 : 12, rows: 'auto', min_columns: 3, min_rows: 1 };
   }
 
   static getConfigElement(): HTMLElement {
@@ -122,8 +146,95 @@ export class MaiHaTimePicker extends LitElement {
     return { entity: entity?.entity_id ?? '' };
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof ResizeObserver !== 'undefined' && !this.resizeObserver) {
+      this.resizeObserver = new ResizeObserver(() => this.scheduleFit());
+    }
+    this.observed = [];
+    if (this.hasUpdated) this.observeFitTargets();
+  }
+
+  protected updated(): void {
+    this.observeFitTargets();
+  }
+
+  private observeFitTargets(): void {
+    const targets = ['.picker', '.fields'].map((sel) => this.renderRoot.querySelector(sel)).filter((el): el is Element => !!el);
+    if (targets.length === this.observed.length && targets.every((el, i) => el === this.observed[i])) return;
+    this.resizeObserver?.disconnect();
+    targets.forEach((el) => this.resizeObserver?.observe(el));
+    this.observed = targets;
+    this.scheduleFit();
+  }
+
+  private scheduleFit(): void {
+    if (this.fitFrame) return;
+    this.fitFrame = requestAnimationFrame(() => {
+      this.fitFrame = undefined;
+      this.fit();
+    });
+  }
+
+  private setScale(value: number): void {
+    this.scale = value;
+    if (value === 1) this.style.removeProperty('--_s');
+    else this.style.setProperty('--_s', value.toFixed(4));
+  }
+
+  /**
+   * Scales the fields so they fit the space the dashboard gives the card. Sizes inside
+   * the fields are all multiples of --_s, so the natural size is the measured size / scale.
+   */
+  private fit(): void {
+    const mode = this._config?.layout.fit ?? 'shrink';
+    const picker = this.renderRoot.querySelector('.picker') as HTMLElement | null;
+    const fields = this.renderRoot.querySelector('.fields') as HTMLElement | null;
+    if (mode === 'none' || !picker || !fields || !this.isConnected) {
+      if (this.scale !== 1) this.setScale(1);
+      return;
+    }
+
+    const style = getComputedStyle(picker);
+    const availW = picker.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const availH = picker.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    if (availW <= 0) return;
+
+    // Natural size: lay the fields out at their content width for a moment.
+    const width = fields.style.width;
+    fields.style.width = 'max-content';
+    const naturalW = fields.offsetWidth / this.scale;
+    const naturalH = fields.offsetHeight / this.scale;
+    fields.style.width = width;
+    if (!naturalW || !naturalH) return;
+
+    const currentH = naturalH * this.scale;
+    let fitH = Infinity;
+    if (availH < currentH - 1) {
+      // Taller than the card allows (fixed rows): squeeze to fit and remember that height.
+      fitH = availH / naturalH;
+      this.heightLimit = availH;
+    } else if (this.heightLimit !== undefined && Math.abs(availH - this.heightLimit) <= 1) {
+      fitH = availH / naturalH;
+    } else if (availH > currentH + 1) {
+      // The card is taller than the content: the height is set from outside.
+      fitH = availH / naturalH;
+      this.heightLimit = availH;
+    } else {
+      this.heightLimit = undefined;
+    }
+
+    const max = mode === 'fill' ? MAX_FILL_SCALE : 1;
+    const next = Math.max(MIN_SCALE, Math.min(max, availW / naturalW, fitH));
+    if (Math.abs(next - this.scale) > 0.005) this.setScale(Math.round(next * 1000) / 1000);
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.resizeObserver?.disconnect();
+    this.observed = [];
+    if (this.fitFrame) cancelAnimationFrame(this.fitFrame);
+    this.fitFrame = undefined;
     // Send anything still waiting instead of dropping it.
     if (this.commitTimer) {
       clearTimeout(this.commitTimer);

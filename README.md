@@ -12,6 +12,7 @@ A Home Assistant dashboard card for setting `input_datetime` and `time` entities
 - **Header:** name and icon on top, bottom, start or end, as plain text or a colored bar. Icon before, after or above the name.
 - **Field labels:** hidden, above, below, at the start or at the end of each field.
 - **AM/PM:** stacked, inline, or a single toggle.
+- **Fits any card size:** in the sections view the fields scale to the space you give the card, so it never spills into other cards.
 - **Colors:** pick from Home Assistant's palette, use the full color picker, or type a hex value. Text stays readable on any background.
 - Hold a button to repeat, scroll or drag wheels, type values, use the keyboard.
 - Visual editor included.
@@ -114,6 +115,7 @@ header:
 | `align`       | `start`, `center`, `end`, `stretch`       | `center` | Where the fields sit. `stretch` spreads them across the card         |
 | `separator`   | any text, or `none`                       | `:`      | Shown between fields in `row`                                        |
 | `period`      | `auto`, `stacked`, `inline`, `toggle`     | `auto`   | AM/PM style. `auto` stacks it next to tall controls in a row         |
+| `fit`         | `shrink`, `fill`, `none`                  | `shrink` | Scale the fields to the card size. See [Card size](#card-size)       |
 | `compact`     | boolean                                   | `false`  | Smaller padding and gaps                                             |
 | `embedded`    | boolean                                   | `false`  | No card background, border or padding (for stacks and other cards)  |
 
@@ -144,6 +146,22 @@ Arrows and buttons: hold to repeat. Values can also be typed, and arrow keys wor
 | `align`     | `start`, `center`, `end`                     | `start` |
 | `icon`      | `start`, `end`, `top`, `hidden`              | `start` |
 | `show_name` | boolean                                      | `true`  |
+
+### Card size
+
+In the sections view, the card fills the space you give it in the **Layout** tab and the fields scale to fit:
+
+- **Height:** by default the card is as tall as its content. Set a number of rows and the fields shrink to fit that height.
+- **Width:** a narrow card (for example 3 or 6 columns) shrinks the fields instead of overflowing.
+- Padding and gaps tighten as space gets short. Below 45% the card clips instead of overlapping other cards.
+
+`layout.fit`:
+
+- `shrink` (default): scale down when needed, never above normal size.
+- `fill`: also scale up to fill big cards (wall tablets, large rows).
+- `none`: always normal size.
+
+For short cards (1 or 2 rows), a header at the side (`header: start`) or no header (`header: hidden`) leaves more room for the digits.
 
 ### Colors
 

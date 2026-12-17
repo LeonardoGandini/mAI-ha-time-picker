@@ -6,30 +6,38 @@ import { css } from 'lit';
  */
 export const cardStyles = css`
   :host {
-    --_gap: var(--mtp-gap, 8px);
-    --_pad: var(--mtp-card-padding, 16px);
-    --_font: var(--mtp-font-size, 1.6rem);
+    /* --_s is the fit scale (set by the card); every size inside the fields uses it. */
+    --_s: 1;
+    /* Padding and gaps around the fields tighten too, but only down to half. */
+    --_chrome: clamp(0.5, var(--_s), 1);
+    --_gap: calc(var(--mtp-gap, 8px) * var(--_s));
+    --_pad: calc(var(--mtp-card-padding, 16px) * var(--_chrome));
+    --_font: calc(var(--mtp-font-size, 1.6rem) * var(--_s));
     --_value-bg: var(--mtp-value-background, color-mix(in srgb, var(--_accent) 14%, transparent));
     --_value-color: var(--mtp-value-color, var(--primary-text-color, #212121));
-    --_value-radius: var(--mtp-value-radius, 10px);
+    --_value-radius: calc(var(--mtp-value-radius, 10px) * var(--_s));
     --_value-pad: var(--mtp-value-padding, 0.2em 0.35em);
     --_control-color: var(--mtp-control-color, var(--secondary-text-color, #727272));
-    --_control-size: var(--mtp-control-size, 36px);
+    --_control-size: calc(var(--mtp-control-size, 36px) * var(--_s));
     --_button-bg: var(--mtp-button-background, rgba(var(--rgb-primary-text-color, 33, 33, 33), 0.06));
     --_accent: var(--mtp-accent-color, var(--primary-color, #03a9f4));
     --_on-accent: var(--mtp-on-accent-color, var(--text-primary-color, #fff));
     --_label-color: var(--mtp-label-color, var(--secondary-text-color, #727272));
-    --_label-size: var(--mtp-label-size, 0.75rem);
+    --_label-size: calc(var(--mtp-label-size, 0.75rem) * var(--_s));
     --_header-bg: var(--mtp-header-background, var(--_accent));
     --_header-color: var(--mtp-header-color, var(--_on-accent));
     --_radius: var(--ha-card-border-radius, 12px);
     --_wheel-item: var(--mtp-wheel-item-size, 1.5em);
     --_wheel-item-w: var(--mtp-wheel-item-width, calc(2ch + 0.7em));
     display: block;
+    height: 100%;
   }
 
+  /* Never spill into neighboring cards: the fields scale down to fit instead. */
   ha-card {
     height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
   }
 
   ha-card.embedded {
@@ -48,8 +56,8 @@ export const cardStyles = css`
   }
 
   .card.compact {
-    --_pad: var(--mtp-card-padding, 8px);
-    --_gap: var(--mtp-gap, 4px);
+    --_pad: calc(var(--mtp-card-padding, 8px) * var(--_chrome));
+    --_gap: calc(var(--mtp-gap, 4px) * var(--_s));
   }
 
   .card.embedded {
@@ -63,13 +71,13 @@ export const cardStyles = css`
 
   .card.hs-plain {
     padding: var(--_pad);
-    gap: var(--mtp-header-gap, 12px);
+    gap: calc(var(--mtp-header-gap, 12px) * var(--_chrome));
   }
 
   .card.hs-plain.pos-start,
   .card.hs-plain.pos-end {
     align-items: center;
-    gap: var(--mtp-header-gap, 16px);
+    gap: calc(var(--mtp-header-gap, 16px) * var(--_chrome));
   }
 
   .card.hs-bar .picker {
@@ -79,6 +87,7 @@ export const cardStyles = css`
   .picker {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -158,7 +167,7 @@ export const cardStyles = css`
   .header.style-bar {
     background: var(--_header-bg);
     color: var(--_header-color);
-    padding: 12px var(--_pad);
+    padding: calc(12px * var(--_chrome)) var(--_pad);
   }
   .header.style-bar .header-icon {
     color: inherit;
@@ -253,7 +262,7 @@ export const cardStyles = css`
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: calc(4px * var(--_s));
     min-width: 0;
   }
 
@@ -263,7 +272,7 @@ export const cardStyles = css`
   .labels-start .field,
   .labels-end .field {
     flex-direction: row;
-    gap: 12px;
+    gap: calc(12px * var(--_s));
   }
   .labels-end .field > .label {
     order: 1;
@@ -504,7 +513,7 @@ export const cardStyles = css`
     background: transparent;
     color: var(--_control-color);
     font: inherit;
-    font-size: 0.85rem;
+    font-size: calc(0.85rem * var(--_s));
     font-weight: 600;
     letter-spacing: 0.04em;
     cursor: pointer;

@@ -19,6 +19,7 @@ export type HeaderStyle = 'plain' | 'bar';
 export type HeaderAlign = 'start' | 'center' | 'end';
 export type IconPosition = 'start' | 'end' | 'top' | 'hidden';
 export type PeriodStyle = 'auto' | 'stacked' | 'inline' | 'toggle';
+export type FitMode = 'shrink' | 'fill' | 'none';
 export type HourMode = 12 | 24;
 
 export const CONTROL_STYLES: ControlStyle[] = ['arrows', 'buttons', 'wheel', 'input'];
@@ -31,6 +32,7 @@ export const HEADER_STYLES: HeaderStyle[] = ['plain', 'bar'];
 export const HEADER_ALIGNS: HeaderAlign[] = ['start', 'center', 'end'];
 export const ICON_POSITIONS: IconPosition[] = ['start', 'end', 'top', 'hidden'];
 export const PERIOD_STYLES: PeriodStyle[] = ['auto', 'stacked', 'inline', 'toggle'];
+export const FIT_MODES: FitMode[] = ['shrink', 'fill', 'none'];
 
 export interface ActionConfig {
   action: string;
@@ -70,6 +72,8 @@ export interface LayoutConfig {
   align?: Align;
   separator?: string;
   period?: PeriodStyle;
+  /** shrink: scale down to fit the card. fill: also scale up to fill it. none: never scale. */
+  fit?: FitMode;
   embedded?: boolean;
   compact?: boolean;
 }
@@ -128,6 +132,7 @@ export const DEFAULTS = {
     align: 'center' as Align,
     separator: ':',
     period: 'auto' as PeriodStyle,
+    fit: 'shrink' as FitMode,
     embedded: false,
     compact: false,
   },
@@ -249,6 +254,7 @@ export function resolveConfig(raw: CardConfig): ResolvedConfig {
       align: pick(layout.align, ALIGNS, DEFAULTS.layout.align, 'layout.align'),
       separator,
       period: pick(layout.period, PERIOD_STYLES, DEFAULTS.layout.period, 'layout.period'),
+      fit: pick(layout.fit, FIT_MODES, DEFAULTS.layout.fit, 'layout.fit'),
       embedded: layout.embedded === true,
       compact: layout.compact === true,
     },

@@ -14,6 +14,7 @@ import {
   ICON_POSITIONS,
   LABEL_POSITIONS,
   PERIOD_STYLES,
+  FIT_MODES,
 } from './config';
 import type { ColorsConfig } from './config';
 import type { Hass } from './mai-ha-time-picker';
@@ -33,6 +34,7 @@ const LABELS: Record<string, string> = {
   align: 'Alignment',
   separator: 'Separator (row only)',
   period: 'AM/PM style',
+  fit: 'Fit to card size',
   embedded: 'Embedded (no card background)',
   compact: 'Compact spacing',
   style: 'Style',
@@ -107,6 +109,7 @@ const schema = (hass?: Hass): Schema[] => [
           { name: 'columns', selector: { number: { min: 1, max: 4, step: 1, mode: 'box' } } },
           { name: 'align', selector: select(ALIGNS) },
           { name: 'period', selector: select(PERIOD_STYLES) },
+          { name: 'fit', selector: select(FIT_MODES) },
           {
             name: 'separator',
             selector: {

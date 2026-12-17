@@ -36,3 +36,12 @@ describe('resolveConfig', () => {
     expect(() => resolveConfig({ type: 'x' } as never)).toThrow(/entity/);
   });
 });
+
+describe('fit', () => {
+  it('defaults to shrink and validates', () => {
+    const base = { type: 'custom:mai-ha-time-picker', entity: 'time.x' };
+    expect(resolveConfig(base).layout.fit).toBe('shrink');
+    expect(resolveConfig({ ...base, layout: { fit: 'fill' } }).layout.fit).toBe('fill');
+    expect(() => resolveConfig({ ...base, layout: { fit: 'stretch' as never } })).toThrow(/layout.fit/);
+  });
+});
