@@ -34,8 +34,8 @@ npm run build  # typecheck, test, minified build to dist/
 
 ## Releasing
 
-1. Bump `version` in `package.json` and `src/version.ts`.
+1. Bump `version` in `package.json` and `src/version.ts`, and add what is new to `CHANGELOG.md`.
 2. `npm run build` and commit, including `dist/`.
-3. `git tag v0.3.1 && git push origin main v0.3.1`, or on GitHub: **Releases > Draft a new release**, create tag `v0.3.1`, **Publish release**.
+3. `git tag v0.3.2 && git push origin main v0.3.2`, or on GitHub: **Releases > Draft a new release**, create tag `v0.3.2`, **Publish release**.
 
 The release workflow builds the card and attaches it. The Marketplace (HACS before Home Assistant 2026.11) shows the release as the new version.

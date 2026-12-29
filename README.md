@@ -28,6 +28,8 @@ Use one style for everything, or mix them: a wheel for the hours and buttons for
 
 Choose the layout, controls, labels and colors in the visual editor. **No code needed.**
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Install
 
 [![Open in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=LeonardoGandini&repository=mAI-ha-time-picker&category=plugin)
@@ -38,10 +40,13 @@ Choose the layout, controls, labels and colors in the visual editor. **No code n
 
 If the button doesn't work, go to **Settings > Marketplace > Add from link** and paste this page's address. Before Home Assistant 2026.11 the Marketplace was called HACS: there, open the three-dot menu, choose **Custom repositories** and add the address as type **Dashboard**.
 
+<!-- ha-marketplace:exclude-end -->
+
 It works with time helpers (**Settings > Devices & services > Helpers > Date and/or time**) and with the time settings of your devices, like the alarm of a coffee machine. Written for Home Assistant 2024.11 or newer.
 
 ## Want to know more?
 
+- [What's new](CHANGELOG.md) in each version
 - [All options and YAML examples](docs/options.md)
 - [How it works](docs/how-it-works.md)
 - [Development and manual install](docs/development.md)
