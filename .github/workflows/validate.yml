@@ -1,8 +1,12 @@
 name: Validate
 
+# Tests every push and pull request. Everything that lands on main also goes out as a new version: see release.mjs.
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -22,3 +26,27 @@ jobs:
       - uses: hacs/action@main
         with:
           category: plugin
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the card and give it the next number
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node release.mjs

@@ -32,10 +32,10 @@ npm run build  # typecheck, test, minified build to dist/
 | `src/editor.ts`                | Visual editor, including the color picker            |
 | `dev/index.html`               | Playground with a fake Home Assistant                |
 
-## Releasing
+## Versions
 
-1. Bump `version` in `package.json` and `src/version.ts`, and add what is new to `CHANGELOG.md`.
-2. `npm run build` and commit, including `dist/`.
-3. `git tag v0.3.2 && git push origin main v0.3.2`, or on GitHub: **Releases > Draft a new release**, create tag `v0.3.2`, **Publish release**.
+Every push to `main` goes out with its own number, and GitHub does the work: it tests and builds the card, raises the number at the end (0.3.2, 0.3.3, 0.3.4) and makes the release. The Marketplace (HACS before Home Assistant 2026.11) then shows an update.
 
-The release workflow builds the card and attaches it. The Marketplace (HACS before Home Assistant 2026.11) shows the release as the new version.
+- **Say what's new:** write it under `## Next` at the top of the [changelog](../CHANGELOG.md), in words for people who use the card. If the heading isn't there, add it. GitHub turns "Next" into the number and the date, and shows your lines with the update. Without them it takes the titles of the commits.
+- **Something bigger?** Raise the number yourself, from 0.3.4 to 0.4.0: `npm version 0.4.0 --no-git-tag-version`, and the same in `src/version.ts`. That number goes out as it is.
+- **Pull before you push again.** The number comes back as a commit of its own.
